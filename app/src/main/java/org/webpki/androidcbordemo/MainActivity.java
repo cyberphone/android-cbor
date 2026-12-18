@@ -51,7 +51,7 @@ import java.security.cert.X509Certificate;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintWriter;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 
 import org.webpki.cbor.CBORArray;
 import org.webpki.cbor.CBORAsymKeyDecrypter;
@@ -318,7 +318,7 @@ h 9.414063 q 4.804687,0 7.382812,2.1875 2.597652,2.1875 2.597652,6.3671871 0,\
         return new CBORMap()
                 .set(new CBORInt(++index),
                      new CBORString("'CBOR Sample' " +
-                             CBORUtil.createDateTime(Instant.now(), false, false).getString()))
+                             CBORUtil.createDateTime(OffsetDateTime.now(), false, false).getString()))
                 .set(new CBORInt(++index),
                            new CBORBytes(
                         new byte[]{(byte)0x50, (byte)0x42, (byte)0x12, (byte)0x3a, (byte)0x65,
@@ -441,7 +441,7 @@ h 9.414063 q 4.804687,0 7.382812,2.1875 2.597652,2.1875 2.597652,6.3671871 0,\
                         }
                     })
                 .setTagPolicy(CBORCryptoUtils.POLICY.OPTIONAL, null)
-                .setUnprotectedDataPolicy(CBORCryptoUtils.POLICY.OPTIONAL)
+                .setUnprotectedDataPolicy(CBORCryptoUtils.POLICY.OPTIONAL, null)
                 .setMultiSignatureMode(rawSignatures instanceof CBORArray)
                 .validate(destroyedCopy);
 

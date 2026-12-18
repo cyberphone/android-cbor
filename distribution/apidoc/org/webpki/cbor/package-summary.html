@@ -162,14 +162,14 @@ and their API counterparts:
   <tr>
     <td style='text-align:center'><code>int64</code></td>
     <td><a href="CBORObject.html#getInt64()"><code>CBORObject.getInt64()</code></a></td>
-    <td rowspan='2' style='text-align:center' class='webpkilink'>N/A - Constructor Only</td>
+    <td><a href="CBORInt.html#createInt64(long)"><code>CBORInt.createInt64(long)</code></a></td>
     <td><a href="CBORInt.html#%3Cinit%3E(long)"><code>CBORInt(long)</code></a></td>
     <td style='text-align:center'><code>2</code></td>
   </tr>
   <tr>
     <td style='text-align:center'><code>uint64</code></td>
     <td><a href="CBORObject.html#getUint64()"><code>CBORObject.getUint64()</code></a></td>
-
+    <td><a href="CBORInt.html#createUint64(long)"><code>CBORInt.createUint64(long)</code></a></td>
     <td><a href="CBORInt.html#%3Cinit%3E(long,boolean)"><code>CBORInt(long, true)</code></a></td>
     <td style='text-align:center'><code>2</code></td>
   </tr>
@@ -359,7 +359,7 @@ diagnostic notation:
           Any valid 16, 32, or 64-bit float value, including NaN with payloads
           like <code>float'7ff0800000000001'</code>.
         </td>
-        <td></td>
+        <td>3</td>
       </tr>
       <tr style='text-align:center'>
         <td><kbd><b>NaN</b></kbd></td>
@@ -571,11 +571,11 @@ Java is a registered trademark of Oracle Corp.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="CBORCryptoUtils.Collector.html" title="interface in org.webpki.cbor">CBORCryptoUtils.Collector</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
-<div class="block">Interface for collecting tagged or custom data.</div>
+<div class="block">Interface for collecting specific data.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab1"><a href="CBORCryptoUtils.Intercepter.html" title="interface in org.webpki.cbor">CBORCryptoUtils.Intercepter</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Interface for customizing map objects.</div>
+<div class="block">Interface for customizing CSF/CEF objects.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab3"><a href="CBORCryptoUtils.POLICY.html" title="enum class in org.webpki.cbor">CBORCryptoUtils.POLICY</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab3">
@@ -673,7 +673,7 @@ Java is a registered trademark of Oracle Corp.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Class for holding CBOR <code>#6.n</code> (tag) objects.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="CBORTag.COTXObject.html" title="class in org.webpki.cbor">CBORTag.COTXObject</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="CBORTag.COTX.html" title="class in org.webpki.cbor">CBORTag.COTX</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Return object for COTX tags.</div>
 </div>

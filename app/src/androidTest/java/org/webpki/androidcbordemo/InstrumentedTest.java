@@ -6,7 +6,6 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.security.keystore.KeyProtection;
 
-import android.util.Base64;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -42,7 +41,6 @@ import org.webpki.cbor.CBORX509Validator;
 import org.webpki.crypto.AsymSignatureAlgorithms;
 import org.webpki.crypto.ContentEncryptionAlgorithms;
 import org.webpki.crypto.CryptoException;
-import org.webpki.crypto.EncryptionCore;
 import org.webpki.crypto.KeyAlgorithms;
 import org.webpki.crypto.KeyEncryptionAlgorithms;
 import org.webpki.crypto.KeyTypes;
@@ -307,13 +305,13 @@ public class InstrumentedTest {
                 asymCoreEncryption(kea.isRsa() ? RawReader.rsaKeyPair : RawReader.ecKeyPair, kea, cea);
             }
         }
-        encryptionTestVector(R.raw.ecdh_es_a128cbc_hs256_imp_cbor,
+        encryptionTestVector(R.raw.p256_ecdh_es_a128cbc_hs256_imp_cbor,
                 null, null);
-        encryptionTestVector(R.raw.ecdh_es_a192kw_a256cbc_hs512_pub_cbor,
+        encryptionTestVector(R.raw.p256_ecdh_es_a192kw_a256cbc_hs512_pub_cbor,
                 null, RawReader.ecKeyPair.getPublic());
         encryptionTestVector(R.raw.p256_ecdh_es_a256kw_a256gcm_tag2dim_pub_cbor,
                 null, RawReader.ecKeyPair.getPublic());
-        encryptionTestVector(R.raw.ecdh_es_a256kw_a256gcm_kid_cbor,
+        encryptionTestVector(R.raw.p256_ecdh_es_a256kw_a256gcm_kid_cbor,
                 RawReader.ecKeyId, null);
         encryptionTestVector(R.raw.r2048_rsa_oaep_256_a256gcm_kid_cbor,
                 RawReader.rsaKeyId, null);
@@ -532,11 +530,11 @@ public class InstrumentedTest {
         new CBORAsymKeyValidator(keyPair.getPublic()).validate(signedData);
         byte[] signature =
                 signedData.getMap().get(CBORCryptoConstants.CSF_CONTAINER_LBL)
-                        .getMap().remove(CBORCryptoConstants.CSF_SIGNATURE_LBL).getBytes();
+                        .getMap().remove(CBORCryptoConstants.CSF_SIGNATURE_VALUE_LBL).getBytes();
         signature[5]++;
         try {
             signedData.getMap().get(CBORCryptoConstants.CSF_CONTAINER_LBL)
-                    .getMap().set(CBORCryptoConstants.CSF_SIGNATURE_LBL,
+                    .getMap().set(CBORCryptoConstants.CSF_SIGNATURE_VALUE_LBL,
                             new CBORBytes(signature));
             new CBORAsymKeyValidator(keyPair.getPublic()).validate(signedData);
             fail("must not");
@@ -635,7 +633,7 @@ public class InstrumentedTest {
 
         // Encryption with ECDH
         providerShot(KeyAlgorithms.P_256,
-                     KeyEncryptionAlgorithms.ECDH_ES,
+                     KeyEncryptionAlgorithms.ECDH_ES_HKDF_256,
                      ContentEncryptionAlgorithms.A256GCM);
 
         KeyPair kp = generateKeyPair(true, KeyAlgorithms.RSA2048);
@@ -658,7 +656,7 @@ public class InstrumentedTest {
             generateKeyPair(true, KeyAlgorithms.X25519);
        //     generateKeyPair(false, KeyAlgorithms.X25519);
             providerShot(KeyAlgorithms.X25519,
-                         KeyEncryptionAlgorithms.ECDH_ES,
+                         KeyEncryptionAlgorithms.ECDH_ES_HKDF_256,
                          ContentEncryptionAlgorithms.A256GCM);
         }
     }

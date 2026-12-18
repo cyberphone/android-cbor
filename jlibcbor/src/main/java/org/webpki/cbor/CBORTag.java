@@ -19,8 +19,7 @@ package org.webpki.cbor;
 import static org.webpki.cbor.CBORInternal.*;
 
 import java.time.Instant;
-
-import java.util.ArrayList;
+import java.time.OffsetDateTime;
 
 /**
  * Class for holding CBOR <code>#6.n</code> (tag) objects.
@@ -43,7 +42,7 @@ import java.util.ArrayList;
  * <tr><td><i>Reserved</i> <code>COTX</code></td>
  * <td><code>{@value #RESERVED_TAG_COTX}([</code><i>Text&nbsp;string</i><code>,
  * </code><i>CBOR&nbsp;object</i><code>])</code></td>
- * <td>See {@link #getCOTXObject()}</td></tr>
+ * <td>See {@link #getCOTX()}</td></tr>
  * </table>
  * </div>
  * The <i>reserved</i> tags are verified for correctness during decoding as well
@@ -58,21 +57,25 @@ public class CBORTag extends CBORObject {
     /**
      * Return object for COTX tags.
      */
-    public static class COTXObject {
+    public static class COTX {
+
+        CBORArray cotxArray;
 
         /**
-         * COTX String (Object ID)
+         * COTX String (Object Type ID)
          */
-        public final String objectId;
+        public final String id;
 
         /**
-         * COTX Object
+         * Get COTX object.
          */
-        public final CBORObject object;
+        public CBORObject getObject() {
+            return cotxArray.get(1);
+        }
 
-        private COTXObject(String objectId, CBORObject object) {
-            this.objectId = objectId;
-            this.object = object;
+        private COTX(CBORArray cotxArray) {
+            this.id = cotxArray.get(0).getString();
+            this.cotxArray = cotxArray;
         }
     }
 
@@ -81,9 +84,9 @@ public class CBORTag extends CBORObject {
     CBORObject object;
 
     // Specialized tag data,
-    Instant dateTime;
+    OffsetDateTime dateTime;
     Instant epochTime;
-    COTXObject cotxObject;
+    COTX cotx;
 
     /**
      * DATE_TIME tag: {@value #RESERVED_TAG_DATE_TIME}
@@ -120,13 +123,14 @@ public class CBORTag extends CBORObject {
      * }])</code>
      * </div>
      * 
-     * @param typeUrl Type URL (or other string)
+     * @param id URL or other string serving as type id
      * @param object Object
+     * @see CBORTag.COTX
      */
-    public CBORTag(String typeUrl, CBORObject object) {
+    public CBORTag(String id, CBORObject object) {
         // Yeah, there will be a redundant test...
         this(RESERVED_TAG_COTX, new CBORArray()
-                                    .add(new CBORString(typeUrl))
+                                    .add(new CBORString(id))
                                     .add(object));
     }
 
@@ -163,12 +167,9 @@ public class CBORTag extends CBORObject {
                 break;
 
             case RESERVED_TAG_COTX:
-                if (object instanceof CBORArray cborArray && cborArray.objects.size() == 2) {
-                    ArrayList<CBORObject> array = cborArray.objects;
-                    if (array.get(0) instanceof CBORString cotxId) {
-                        cotxObject = new COTXObject(cotxId.textString, array.get(1));
-                        return;
-                    }
+                if (object instanceof CBORArray cotxArray && cotxArray.size() == 2) {
+                    cotx = new COTX(cotxArray);
+                    return;
                 }
                 tagSyntaxError(STDERR_INVALID_COTX_OBJECT);
         }
@@ -194,7 +195,7 @@ public class CBORTag extends CBORObject {
      * @throws CBORException
      */
     @Override
-    public Instant getDateTime() {
+    public OffsetDateTime getDateTime() {
         if (dateTime == null) {
             tagSyntaxError(STDERR_ISO_DATE_TIME);
         }
@@ -229,17 +230,17 @@ public class CBORTag extends CBORObject {
      * This method assumes that a valid {@link CBORTag#CBORTag(String, CBORObject) COTX} tag has been found, 
      * otherwise a {@link CBORException} is thrown.
      * </p>
-     * @return <code>COTXObject</code>
+     * @return <code>COTX</code>
      * @throws CBORException
      * @see CBORTag#CBORTag(String, CBORObject)
      */
-    public COTXObject getCOTXObject() {
-        if (cotxObject == null) {
+    public COTX getCOTX() {
+        if (cotx == null) {
             tagSyntaxError(STDERR_INVALID_COTX_OBJECT);
         }
-        object.getArray().get(0).getString(); // Set the readFlag.
+        object.getArray(); // Set the readFlag.
         getTag(); // Set the readFlag;
-        return cotxObject;
+        return cotx;
     }
 
     /**
@@ -259,7 +260,7 @@ public class CBORTag extends CBORObject {
     @Override
     void internalToString(CborPrinter cborPrinter) {
          cborPrinter.append(Long.toUnsignedString(tagNumber)).append('(');
-         if (cotxObject == null) {
+         if (cotx == null) {
             object.internalToString(cborPrinter);
          } else {
             cborPrinter.append('[');

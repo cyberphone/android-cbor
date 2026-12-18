@@ -34,6 +34,8 @@ import static org.webpki.cbor.CBORInternal.*;
  * {@link #createInt32(long)},
  * {@link #createUint32(long)},
  * {@link #createInt53(long)},
+ * {@link #createInt64(long)},
+ * {@link #createUint64(long)},
  * {@link #createInt128(BigInteger)}, and
  * {@link #createUint128(BigInteger)}.
  * Note that these methods <i>do not change data</i>; they
@@ -118,20 +120,8 @@ public class CBORInt extends CBORObject {
         this(value, false);
     }
 
-    static CBORInt rangeCheck(long value, long min, long max) {
-        CBORInt cborInt = new CBORInt(value);
-        if (value < min || value > max) {
-            if (min < 0 && max != MAX_SAFE_JS_INTEGER) {
-                max++;
-            }
-            int bits = 0;
-            while (max != 0) {
-                max >>>= 1;
-                bits++;
-            }
-            cborInt.outOfRangeError((min == 0 ? "Uint" : "Int") + bits);
-        }
-        return cborInt;
+    static CBORInt createRangeCheck(long value, long limit) {
+        return new CBORInt(rangeCheck(value, limit));
     }
 
     /**
@@ -149,7 +139,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getInt8()
      */
     public static CBORInt createInt8(int value) {
-        return rangeCheck(value, -0x80L, 0x7fL);
+        return createRangeCheck(value, -0x80L);
     }
 
     /**
@@ -167,7 +157,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getUint8()
      */
     public static CBORInt createUint8(int value) {
-        return rangeCheck(value, 0L, 0xffL);
+        return createRangeCheck(value, 0xffL);
     }
 
     /**
@@ -185,7 +175,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getInt16()
      */
     public static CBORInt createInt16(int value) {
-        return rangeCheck(value, -0x8000L, 0x7fffL);
+        return createRangeCheck(value, -0x8000L);
     }
 
     /**
@@ -203,7 +193,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getUint16()
      */
     public static CBORInt createUint16(int value) {
-        return rangeCheck(value, 0L, 0xffffL);
+        return createRangeCheck(value, 0xffffL);
     }
 
     /**
@@ -221,7 +211,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getInt32()
      */
     public static CBORInt createInt32(long value) {
-        return rangeCheck(value, -0x80000000L, 0x7fffffffL);
+        return createRangeCheck(value, -0x80000000L);
     }
 
     /**
@@ -239,7 +229,7 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getUint32()
      */
     public static CBORInt createUint32(long value) {
-        return rangeCheck(value, 0L, 0xffffffffL);
+        return createRangeCheck(value, 0xffffffffL);
     }
 
     /**
@@ -261,7 +251,41 @@ public class CBORInt extends CBORObject {
      * @see CBORObject#getInt53()
      */
     public static CBORInt createInt53(long value) {
-        return rangeCheck(value, MIN_SAFE_JS_INTEGER, MAX_SAFE_JS_INTEGER);
+        return createRangeCheck(value, 0L);
+    }
+
+   /**
+     * Creates a CBOR <code>int64</code> object.
+     * <p>
+     * This method creates a {@link CBORInt} object,
+     * where the value is within
+     * <code>-0x8000000000000000</code> to 
+     * <code>0x7fffffffffffffff</code>.
+     * </p>
+     * 
+     * @param value Integer
+     * @return {@link CBORInt} object
+     * @see CBORObject#getInt64()
+     */
+    public static CBORInt createInt64(long value) {
+        return new CBORInt(value);
+    }
+
+    /**
+     * Creates a CBOR <code>uint64</code> object.
+     * <p>
+     * This method creates a {@link CBORInt} object,
+     * where the value is within
+     * <code>0</code> to 
+     * <code>0xffffffffffffffff</code>.
+     * </p>
+     * 
+     * @param value Integer
+     * @return {@link CBORInt} object
+     * @see CBORObject#getUint64()
+     */
+    public static CBORInt createUint64(long value) {
+        return new CBORInt(value, true);
     }
 
     /**
@@ -313,13 +337,15 @@ public class CBORInt extends CBORObject {
             BigInteger cborAdjusted = unsigned ? bigValue : bigValue.not();
             byte[] encoded = cborAdjusted.toByteArray();
             if (encoded[0] == 0) {
-                // Remove leading zero which may be present due to two-complement encoding.
+                // Remove leading zero which may be present due to two's complement encoding.
                 encoded = Arrays.copyOfRange(encoded, 1, encoded.length);
             }
-            if (encoded.length <= 8) {
-                // Fits "int" encoding.
-                return encodeTagAndN(unsigned ? MT_UNSIGNED : MT_NEGATIVE,
-                                     cborAdjusted.longValue());
+            if (encoded.length == 8) {
+                // Deals with the "int65" range. That is:
+                // -0x80000000000000000 (-18446744073709551616) CBOR=0x3bffffffffffffffff
+                //         to
+                //  -0x8000000000000001  (-9223372036854775809) CBOR=0x3b8000000000000000
+                return encodeTagAndN(MT_NEGATIVE, cborAdjusted.longValue());
             }
             // Needs "bigint" encoding.
             return CBORUtil.concatByteArrays(unsigned ? UNSIGNED_BIGINT : NEGATIVE_BIGINT,

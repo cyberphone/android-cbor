@@ -70,11 +70,6 @@ class CBORInternal {
     static final long FLOAT64_NEG_ZERO        = 0x8000000000000000L;
 
     static final long MASK_LOWER_32           = 0x00000000ffffffffL;
- 
-    // Integer specials.
-    static final long UINT32_MASK             = 0xffffffff00000000L;
-    static final long UINT16_MASK             = 0xffffffffffff0000L;
-    static final long UINT8_MASK              = 0xffffffffffffff00L;
 
     // JavaScript Number.MAX_SAFE_INTEGER.
     static final long MAX_SAFE_JS_INTEGER     = 9007199254740991L;
@@ -82,8 +77,7 @@ class CBORInternal {
 
     // CBOR::Core time limits.
     static final long MAX_INSTANT_IN_MILLIS   = 253402300799000L; // 9999-12-31T23:59:59Z
-    static final long MIN_INSTANT_IN_MILLIS   = 000000000000000L; // 1970-01-01T00:00:00Z;           
-    
+     
     static final int  MAX_ERROR_MESSAGE       = 100;
 
     static void cborError(String format, Object... args) {

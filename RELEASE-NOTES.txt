@@ -81,3 +81,6 @@ Android CBOR - Relese Notes
 
 1.1.5
 - Full Ed25519 support for API 36.1+
+
+1.1.6
+- Internal refactoring

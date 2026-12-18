@@ -23,7 +23,7 @@ import java.io.UncheckedIOException;
 import java.math.BigInteger;
 
 import java.time.Instant;
-import java.time.ZonedDateTime;
+import java.time.OffsetDateTime;
 
 import java.util.Arrays;
 
@@ -107,6 +107,31 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
     static CBORObject checkObject(CBORObject object) {
         nullCheck(object);
         return object;
+    }
+
+    static long rangeCheck(long value, long limit) {
+        long upper;
+        if (limit < 0) {
+            upper = ~limit; // two's complement 
+        } else if (limit > 0) {
+            upper = limit;
+            limit = 0;
+        } else {
+            upper = MAX_SAFE_JS_INTEGER;
+            limit = MIN_SAFE_JS_INTEGER;
+        }
+        if (value < limit || value > upper) {
+            if (limit < 0 && upper != MAX_SAFE_JS_INTEGER) {
+                upper++;
+            }
+            int bits = 0;
+            while (upper != 0) {
+                upper >>>= 1;
+                bits++;
+            }
+            new CBORInt(value).outOfRangeError((limit == 0 ? "Uint" : "Int") + bits);
+        }
+        return value;
     }
 
     void outOfRangeError(String type) {
@@ -270,11 +295,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public long getInt53() {
-        long value = getInt64();
-        if (value > MAX_SAFE_JS_INTEGER || value < MIN_SAFE_JS_INTEGER) {
-            outOfRangeError("Int53");
-        }
-        return value;
+        return rangeCheck(getInt64(), 0L);
     }
 
     /**
@@ -291,11 +312,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public int getInt32() {
-        long value = getInt64();
-        if (value > Integer.MAX_VALUE || value < Integer.MIN_VALUE) {
-            outOfRangeError("Int32");
-        }
-        return (int)value;
+        return (int)rangeCheck(getInt64(), -0x80000000L);
     }
 
     /**
@@ -312,11 +329,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public long getUint32() {
-        long value = getInt64();
-        if ((value & UINT32_MASK) != 0) {
-            outOfRangeError("Uint32");
-        }
-        return value;
+        return rangeCheck(getInt64(), 0xffffffffL);
     }    
 
     /**
@@ -333,11 +346,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public int getInt16() {
-        long value = getInt64();
-        if (value > Short.MAX_VALUE || value < Short.MIN_VALUE) {
-            outOfRangeError("Int16");
-        }
-        return (int)value;
+        return (int)rangeCheck(getInt64(), -0x8000L);
     }
 
     /**
@@ -354,11 +363,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public int getUint16() {
-        long value = getInt64();
-        if ((value & UINT16_MASK) != 0) {
-            outOfRangeError("Uint16");
-        }
-        return (int)value;
+        return (int)rangeCheck(getInt64(), 0xffffL);
     }    
 
     /**
@@ -375,11 +380,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public int getInt8() {
-        long value = getInt64();
-        if (value > Byte.MAX_VALUE || value < Byte.MIN_VALUE) {
-            outOfRangeError("Int8");
-        }
-        return (int)value;
+        return (int)rangeCheck(getInt64(), -0x80L);
     }
 
     /**
@@ -396,11 +397,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * @throws CBORException
      */
     public int getUint8() {
-        long value = getInt64();
-        if ((value & UINT8_MASK) != 0) {
-            outOfRangeError("Uint8");
-        }
-        return (int)value;
+        return (int)rangeCheck(getInt64(), 0xffL);
     }
 
     /**
@@ -607,7 +604,7 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * 
      * <div style='margin-top:0.5em'>
      * This method performs a {@link #getString()}.
-     * The returned string is subsequently used for initiating an {@link Instant} object.</div>
+     * The returned string is subsequently used for initiating an {@link OffsetDateTime} object.</div>
      * <div style='margin-top:0.5em'>
      * If not <i>all</i> of the following conditions are met, a {@link CBORException} is thrown:
      * <ul style='padding:0;margin:0 0 0.5em 1.2em'>
@@ -624,19 +621,19 @@ public abstract class CBORObject implements Cloneable, Comparable<CBORObject> {
      * </ul>
      * </div>
      *
-     * @return {@link Instant}
+     * @return {@link OffsetDateTime}
      * @throws CBORException
      * @see CBORTag#getDateTime()
-     * @see CBORUtil#createDateTime(Instant, boolean, boolean)
+     * @see CBORUtil#createDateTime(OffsetDateTime, boolean, boolean)
      */
-    public Instant getDateTime() {
+    public OffsetDateTime getDateTime() {
         String dateTime = getString();
         if (!RFC3339_5_6_PATTERN.matcher(dateTime).matches()) {
             cborError("\"DateTime\" syntax error: " + dateTime);
         }
-        Instant instant = ZonedDateTime.parse(dateTime).toInstant();
-        CBORUtil.instantDateTimeToMillisCheck(instant);
-        return instant;
+        OffsetDateTime offsetDateTime = OffsetDateTime.parse(dateTime);
+        CBORUtil.instantDateTimeToMillisCheck(offsetDateTime);
+        return offsetDateTime;
     }
 
     /**
